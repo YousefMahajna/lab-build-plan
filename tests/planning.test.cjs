@@ -177,10 +177,31 @@ if(shiftPlanningDate('2026-12-15',2028)!=='2027-12-15'||shiftPlanningDate('2027-
 if(preservedDates!==JSON.stringify(state.activities.filter(a=>!['december-build','december-mark'].includes(a.id)).map(a=>[a.id,a.start,a.end])))throw Error('Extending the range must not move existing activities');
 state.activities.find(a=>a.id==='december-build').start='2026-11-30';if(valid(state))throw Error('Dates before December planning start must be rejected');
 
+state=sample();state.activities[0].title='Atlas module · Pilot assembly';state.activities[0].notes='Keep the assembly notes';
+state.activities.push({...period,id:'copy-source-mark',type:'Process Development',title:'Process development',product:'Atlas module',people:[],start:'2026-12-15',end:'2026-12-20',notes:'Development notes'});
+const originalGroupPlan=JSON.stringify(state),originalIds=new Set(state.activities.map(a=>a.id));
+setTimelineMonths(1,1,false);
+const copiedPlan=copyProductGroup('Atlas module','  Atlas revision C  '),copiedSteps=copiedPlan.activities.filter(a=>a.product==='Atlas revision C');
+if(copiedSteps.length!==3||!copiedSteps.some(a=>a.type==='Process Development'&&a.start==='2026-12-15'))throw Error('Copy group must include all steps and marks outside the current date filter');
+if(!valid(copiedPlan)||new Set(copiedPlan.activities.map(a=>a.id)).size!==copiedPlan.activities.length||copiedSteps.some(a=>originalIds.has(a.id)))throw Error('Copied groups need fresh unique IDs and a valid plan');
+if(JSON.stringify(state)!==originalGroupPlan)throw Error('Copying must not mutate the source plan');
+const copiedPilot=copiedSteps.find(a=>a.title==='Atlas revision C · Pilot assembly');
+if(!copiedPilot||copiedPilot.qty!==24||copiedPilot.priority!=='High'||copiedPilot.machine!==state.activities[0].machine||copiedPilot.notes!=='Keep the assembly notes'||copiedPilot.status!==state.activities[0].status)throw Error('Build details or title were not copied correctly');
+if(JSON.stringify(copiedPilot.people)!==JSON.stringify(state.activities[0].people)||copiedPilot.people===state.activities[0].people)throw Error('Copied assignments must be independent');
+copiedPilot.people.push('A new assignment');copiedPilot.qty=99;copiedPilot.start='2027-02-01';
+if(JSON.stringify(state)!==originalGroupPlan)throw Error('Editing the copy must not modify the original');
+for(const name of ['', '  ', 'ATLAS MODULE', 'Atlas module ', 'x'.repeat(200)]){let rejected=false;try{copyProductGroup('Atlas module',name);}catch{rejected=true;}if(!rejected||JSON.stringify(state)!==originalGroupPlan)throw Error('Invalid copy names must be rejected without modifying the plan');}
+let unknownRejected=false;try{copyProductGroup('Unknown product','A valid new name');}catch{unknownRejected=true;}if(!unknownRejected)throw Error('Unknown source group must be rejected');
+state.products.push('Atlas module (copy)','Atlas module (copy 2)','Empty group');
+if(suggestedCopyName('Atlas module')!=='Atlas module (copy 3)')throw Error('Suggested names must avoid collisions');
+const copiedEmpty=copyProductGroup('Empty group','New empty group');if(!copiedEmpty.products.includes('New empty group')||copiedEmpty.activities.length!==state.activities.length)throw Error('Empty product groups should also be copyable');
+state=sample();state.activities=Array.from({length:1000},(_,i)=>({...state.activities[0],id:'limit-'+i}));let limitRejected=false;try{copyProductGroup('Atlas module','Overflow copy');}catch{limitRejected=true;}if(!limitRejected||state.activities.length!==1000)throw Error('A copy exceeding the activity limit must be rejected atomically');
+
 `,ctx);
 const css=fs.readFileSync(__dirname+'/../style.css','utf8');
 assert(css.includes('.timeline-scroll{overflow-x:auto;max-height:none}'));
 console.log('Passed: scheduling, conflicts, compact rows, bulk dates/priority/quantity/product, rename/merge, preservation of individual assignments, atomic rejection of invalid updates.');
+
 
 
 

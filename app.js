@@ -122,9 +122,33 @@ function renderProductBar(g,s,lo,length,cf){
  const detail=g.items.map(a=>a.title+' · '+fmt(a.start)+' – '+fmt(a.end)+' · '+a.qty+' modules · '+priorityLabel(a.priority)+' · '+(a.people.join(', ')||'To be written')).join('\n');
  return `<button class="bar productbar ${s.priority==='Critical'?'critical':''} ${conflict?'conflicted':''}" data-product="${esc(g.name)}" style="${productColorStyle(g.name)}left:${left*unit+3}px;top:10px;width:${(right-left+1)*unit-6}px" title="${esc(detail)}" aria-label="Edit ${esc(g.name)}: ${s.qty} modules, ${priority}, people: ${esc(names)}"><span class="productheadline"><strong>${esc(g.name)}</strong><span class="productqty">${s.qty} modules</span><span class="productpriority" data-priority="${priority}">${priority}</span></span><span class="productpeople">Lab team: ${esc(names)}</span></button>`;
 }
+
+function copyProductGroup(source,newName){
+ const name=String(newName||'').trim();
+ if(!state.products.includes(source))throw Error('Choose an existing product group to copy.');
+ if(!name||name.length>=200)throw Error('Enter a new group name under 200 characters.');
+ if(state.products.some(p=>p.trim().toLowerCase()===name.toLowerCase()))throw Error('A group with that name already exists. Choose a different name.');
+ const items=state.activities.filter(a=>isProductActivity(a)&&a.product===source);
+ if(state.activities.length+items.length>1000)throw Error('This copy would exceed the plan limit of 1,000 activities and marks.');
+ const copies=items.map(a=>({...JSON.parse(JSON.stringify(a)),id:crypto.randomUUID(),product:name,title:a.type==='Build'?a.title.split(source).join(name):a.title}));
+ const next={...state,products:[...state.products,name],activities:[...state.activities,...copies]};
+ if(!valid(next))throw Error('This group could not be copied. Check its dates and assignments.');
+ return next;
+}
+function suggestedCopyName(source){let name=source.slice(0,185)+' (copy)',n=2;while(state.products.some(p=>p.toLowerCase()===name.toLowerCase()))name=source.slice(0,180)+' (copy '+(n++)+')';return name;}
+function openCopyProduct(source=state.products[0]){
+ if($('#productDialog').open)$('#productDialog').close();
+ $('#copySourceProduct').innerHTML=options(state.products,source);
+ $('#copyProductName').value=suggestedCopyName(source);
+ $('#copyGroupError').textContent='';
+ $('#copySourceProduct').onchange=e=>{$('#copyProductName').value=suggestedCopyName(e.target.value);$('#copyGroupError').textContent='';};
+ $('#copyProductForm').onsubmit=e=>{e.preventDefault();const from=$('#copySourceProduct').value,name=$('#copyProductName').value.trim();try{const next=copyProductGroup(from,name);state=next;$('#copyProductDialog').close();save();openProduct(name);toast('Group copied. You can now edit its steps.');}catch(err){$('#copyGroupError').textContent=err.message;}};
+ $('#copyProductDialog').showModal();$('#copyProductName').focus();$('#copyProductName').select();
+}
+
 function openProduct(product){
  const items=state.activities.filter(a=>isProductActivity(a)&&a.product===product).sort(compareActivities);
- $('#productTitle').textContent=product;
+ $('#productTitle').textContent=product;$('#copyProductGroup').onclick=()=>openCopyProduct(product);
  const s=productSummary(items.filter(a=>a.type==='Build'))||productSummary(items);
  $('#productInfo').textContent=s?fmt(s.start)+' – '+fmt(s.end)+' · '+s.qty+' modules · '+priorityLabel(s.priority):'No activities';
  $('#productActivities').innerHTML=items.map(a=>`<div class="productactivity"><div><h3>${esc(a.title)}</h3><p>${fmt(a.start)} – ${fmt(a.end)} · ${a.type==='Process Development'?'Process Development':a.qty+' modules · '+priorityLabel(a.priority)}</p><p class="assignednames">Lab team: ${esc(a.people.join(', ')||'To be written')}</p><small>${esc(a.machine)}</small></div><button class="btn" data-product-edit="${esc(a.id)}">Edit</button></div>`).join('');
@@ -174,9 +198,10 @@ $('#editForm').onsubmit=e=>{e.preventDefault();const f=e.currentTarget,v=new For
 $('#deleteBtn').onclick=()=>{state.activities=state.activities.filter(x=>x.id!==editId);$('#editor').close();save();toast('Activity deleted');};
 function openSettings(){$('#yearInput').value=state.year;$('#hoursInput').value=state.hours;for(const k of ['people','machines','products'])$('#'+k+'Input').value=state[k].join('\n');$('#weekdays').innerHTML=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d,i)=>`<label><input type="checkbox" name="working" value="${i}" ${state.weekdays.includes(i)?'checked':''}>${d}</label>`).join('');$('#settings').showModal();}
 $('#settingsForm').onsubmit=e=>{e.preventDefault();const year=Number($('#yearInput').value),weekdays=$$('#weekdays input:checked').map(x=>Number(x.value));if(!weekdays.length){toast('Select at least one working day.');return;}const next={...state,year,hours:Number($('#hoursInput').value),weekdays};for(const k of ['people','machines','products']){next[k]=[...new Set($('#'+k+'Input').value.split('\n').map(s=>s.trim()).filter(Boolean))];if(!next[k].length||next[k].some(s=>s.length>=200)){toast('Add at least one name for each resource type, under 200 characters.');return;}for(const a of state.activities){const used=k==='people'?a.people:[a[k==='machines'?'machine':'product']];for(const p of used)if(p&&!next[k].includes(p))next[k].push(p);}}next.activities=state.activities.map(a=>{const shift=s=>shiftPlanningDate(s,year);return {...a,start:shift(a.start),end:shift(a.end)};});if(!valid(next)){toast('Check your settings.');return;}state=next;$('#settings').close();save();toast('Planning settings saved');};
-$$('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$$('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.view;render();});$('#addBtn').onclick=()=>openEditor();$('#addDevelopmentBtn').onclick=()=>openEditor(null,{type:'Process Development',title:'Process Development',people:[],machine:'',qty:0});$('#settingsBtn').onclick=openSettings;$('#setupBtn').onclick=openSettings;
+$$('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$$('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.view;render();});$('#addBtn').onclick=()=>openEditor();$('#copyGroupBtn').onclick=()=>openCopyProduct();$('#addDevelopmentBtn').onclick=()=>openEditor(null,{type:'Process Development',title:'Process Development',people:[],machine:'',qty:0});$('#settingsBtn').onclick=openSettings;$('#setupBtn').onclick=openSettings;
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`LabPlan-${state.year}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Plan exported');};$('#importBtn').onclick=()=>$('#importFile').click();$('#importFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>2000000)throw Error();const v=JSON.parse(await file.text());if(!valid(v))throw Error();if(!confirm('Replace the current plan with this imported plan? Export a backup first if needed.'))return;state=v;save();toast('Plan imported');}catch{toast('Import failed. Choose a valid LabPlan JSON export.');}finally{e.target.value='';}};
 restoreTimelineView();render();if(loadError)toast('Stored plan could not be read. Showing sample data.');
+
 
 
 

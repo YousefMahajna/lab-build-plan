@@ -72,3 +72,9 @@ Activities and development marks can be scheduled anywhere from January 1 to Dec
 ## December planning start
 
 The planning window starts on December 1 of the preceding year and continues through December 31 of the planning year. With planning end year 2027, it covers December 2026–December 2027. The default view begins with December 2026; both December entries have explicit year labels. All month selections, navigation, activity editors, imports, and development brackets support the cross-year window. Existing activities retain their dates. Changing the planning end year shifts both portions together, including December of the preceding year.
+
+
+
+## Copy a product group
+
+Use **Copy group** at the top of the planner, or open a product and use its **Copy group** button. Select a source and enter a unique new name. The copy includes every build step and Process development mark for that product, including entries outside the currently visible date range. Each copied record has a new ID and independent data. Dates, quantities, priorities, machine and lab team assignments, notes and status carry over. If a build step title contains the source product name, that name is replaced by the new one. The copied group opens immediately for editing with Edit all steps or the individual Edit buttons. Existing groups are not modified.
