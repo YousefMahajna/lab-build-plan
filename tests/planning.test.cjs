@@ -8,7 +8,7 @@ vm.runInContext(`
 if(!valid(sample()))throw Error('Sample data invalid');
 if(working('2027-01-04','2027-01-08').length!==5)throw Error('Working week count');
 if(working('2027-01-09','2027-01-10').length!==0)throw Error('Weekend count');
-if(working(start(),end()).length!==261)throw Error('Period working days');
+if(working(start(),end()).length!==284)throw Error('Period working days');
 const cs=conflicts();if(!cs.some(c=>c.people.includes('Noor Haddad')&&[c.a.type,c.b.type].includes('Vacation')))throw Error('Vacation collision missed');
 if(!cs.some(c=>c.people.includes('Alex Morgan')&&[c.a.type,c.b.type].includes('Training')))throw Error('Training collision missed');
 state.activities=[{...sample().activities[0],id:'a',people:['Alex Morgan'],start:'2027-01-04',end:'2027-01-08'},{...sample().activities[0],id:'b',people:['Sam Chen'],start:'2027-01-05',end:'2027-01-06'}];
@@ -129,19 +129,19 @@ if(!filterActivities().some(a=>a.id==='1')||filterActivities().some(a=>a.id==='2
 setTimelineMonths(0,11,false);renderTimeline();
 state.activities.push({id:'summer-mark',type:'Process Development',title:'Process development',product:'Atlas module',machine:'',people:[],start:'2027-07-05',end:'2027-07-09',qty:0,priority:'Normal',status:'Planned',notes:''});
 if(!valid(state)||developmentMarksForBuild(state.activities[0]).length!==1)throw Error('Development marks must work beyond February');
-if(yearLength()!==365||(($('#content').innerHTML).match(/class="month"/g)||[]).length!==12)throw Error('Full-year overview needs all twelve months');
+if(yearLength()!==396||(($('#content').innerHTML).match(/class="month"/g)||[]).length!==12)throw Error('Full-year overview needs all twelve months');
 if(!$('#content').innerHTML.includes('id="yearTrack"')||!$('#content').innerHTML.includes('Resize visible start date')||!$('#content').innerHTML.includes('id="zoomLevel"'))throw Error('Navigator or zoom controls missing');
 const lastDay=yearLength()-1;
 setTimelineRange(-20,999,false,false);if(rangeStartDay!==0||rangeEndDay!==lastDay)throw Error('View must clamp to planning year');
 state=sample();setTimelineMonths(0,1,false);unit=24;
 const yearTrack=$('#yearTrack'),selectionNode=$('#yearSelection'),startNode=$('#rangeStartHandle'),endNode=$('#rangeEndHandle'),trackEvents={};
-yearTrack.addEventListener=(name,fn)=>{trackEvents[name]=fn;};yearTrack.getBoundingClientRect=()=>({left:0,width:365});yearTrack.setPointerCapture=()=>{};
+yearTrack.addEventListener=(name,fn)=>{trackEvents[name]=fn;};yearTrack.getBoundingClientRect=()=>({left:0,width:yearLength()});yearTrack.setPointerCapture=()=>{};
 $('.timeline-scroll').addEventListener=()=>{};
 for(const [node,id] of [[selectionNode,'yearSelection'],[startNode,'rangeStartHandle'],[endNode,'rangeEndHandle']]){node.id=id;node.style={};node.events={};node.addEventListener=(key,fn)=>{node.events[key]=fn;};node.focus=()=>{};}
 wireTimelineNavigation();
 trackEvents.pointerdown({button:0,target:selectionNode,clientX:10,pointerId:1,preventDefault(){}});
 trackEvents.pointermove({clientX:41});
-if(rangeStartDay!==0||!selectionNode.style.left)throw Error('Navigator should preview without committing a partial drag');
+if(rangeStartDay!==31||!selectionNode.style.left)throw Error('Navigator should preview without committing a partial drag');
 trackEvents.pointerup();if(visibleRange().lo!=='2027-02-01'||visibleRange().hi!=='2027-03-31')throw Error('Dragging navigator must pan the selected range');
 trackEvents.pointerdown({button:0,target:startNode,clientX:31,pointerId:1,preventDefault(){}});trackEvents.pointermove({clientX:41});trackEvents.pointerup();
 if(visibleRange().lo!=='2027-02-11'||visibleRange().hi!=='2027-03-31')throw Error('Dragging start edge must resize the visible period');
@@ -153,18 +153,35 @@ const rangeBeforeZoom=JSON.stringify(visibleRange());$('#zoomLevel').onchange({t
 if(unit!==48||JSON.stringify(visibleRange())!==rangeBeforeZoom)throw Error('Zoom must change scale, not selected dates');
 $('#rangeFirstMonth').onchange({target:{value:'6'}});$('#rangeLastMonth').onchange({target:{value:'8'}});
 if(visibleRange().lo!=='2027-07-01'||visibleRange().hi!=='2027-09-30')throw Error('Month selector event wiring failed');
-$('#fullYearBtn').onclick();if(rangeStartDay!==0||rangeEndDay!==364||unit>=24)throw Error('Full year button must fit an annual overview');
+$('#fullYearBtn').onclick();if(rangeStartDay!==0||rangeEndDay!==395||unit>=24)throw Error('Full year button must fit an annual overview');
 if(JSON.stringify(state)!==beforePan)throw Error('Navigation must never change the plan');
 const viewStorage={};localStorage.setItem=(k,v)=>{viewStorage[k]=v;};localStorage.getItem=k=>viewStorage[k]??null;
 setTimelineMonths(9,11,false);unit=12;saveTimelineView();rangeStartDay=0;rangeEndDay=30;unit=24;restoreTimelineView();
 if(visibleRange().lo!=='2027-10-01'||visibleRange().hi!=='2027-12-31'||unit!==12)throw Error('View preferences must survive reload separately from plan data');
 state=sample();state.year=2028;state.activities=state.activities.map(a=>({...a,start:a.start.replace('2027','2028'),end:a.end.replace('2027','2028')}));state.activities[0].start='2028-02-29';state.activities[0].end='2028-03-02';
-setTimelineMonths(1,1,false);if(!valid(state)||visibleRange().hi!=='2028-02-29'||yearLength()!==366)throw Error('Leap-year scheduling or February selection failed');
+setTimelineMonths(1,1,false);if(!valid(state)||visibleRange().hi!=='2028-02-29'||yearLength()!==397)throw Error('Leap-year scheduling or February selection failed');
+
+state=sample();group='products';search='';typeFilter='All';priorityFilter='All';
+const preservedDates=JSON.stringify(state.activities.map(a=>[a.id,a.start,a.end]));
+if(start()!=='2026-12-01'||end()!=='2027-12-31'||planningMonths().length!==13)throw Error('Planning must start in December 2026 and continue through 2027');
+state.activities.push({...state.activities[0],id:'december-build',start:'2026-12-10',end:'2026-12-31'},{...period,id:'december-mark',product:'Atlas module',people:[],start:'2026-12-20',end:'2027-01-08'});
+if(!valid(state)||!valid(JSON.parse(JSON.stringify(state))))throw Error('December builds and cross-year marks must import and validate');
+setTimelineMonths(-1,0,false);unit=24;renderTimeline();let crossMarkup=$('#content').innerHTML;
+if(visibleRange().lo!=='2026-12-01'||visibleRange().hi!=='2027-01-31')throw Error('December-to-January selector range failed');
+if(crossMarkup.indexOf('DECEMBER 2026')<0||crossMarkup.indexOf('DECEMBER 2026')>crossMarkup.indexOf('JANUARY 2027')||crossMarkup.includes('DECEMBER 2027</div>'))throw Error('Cross-year month headings are incorrect');
+if(!crossMarkup.includes('class="development-mark" data-id="december-mark"')||!crossMarkup.includes('December 2026</option>')||!crossMarkup.includes('December 2027</option>'))throw Error('December date mark or explicit year labels missing');
+const decMark=developmentMarksForBuild(state.activities.find(a=>a.id==='december-build'));if(decMark.length!==1||decMark[0].start!=='2026-12-20'||decMark[0].end!=='2026-12-31')throw Error('December machine bracket should clip correctly');
+setTimelineMonths(11,11,false);renderTimeline();crossMarkup=$('#content').innerHTML;
+if(visibleRange().lo!=='2027-12-01'||!crossMarkup.includes('DECEMBER 2027</div>')||crossMarkup.includes('DECEMBER 2026</div>'))throw Error('The two December selections must remain distinct');
+if(shiftPlanningDate('2026-12-15',2028)!=='2027-12-15'||shiftPlanningDate('2027-01-10',2028)!=='2028-01-10')throw Error('Changing the planning year must preserve December-to-January ordering');
+if(preservedDates!==JSON.stringify(state.activities.filter(a=>!['december-build','december-mark'].includes(a.id)).map(a=>[a.id,a.start,a.end])))throw Error('Extending the range must not move existing activities');
+state.activities.find(a=>a.id==='december-build').start='2026-11-30';if(valid(state))throw Error('Dates before December planning start must be rejected');
 
 `,ctx);
 const css=fs.readFileSync(__dirname+'/../style.css','utf8');
 assert(css.includes('.timeline-scroll{overflow-x:auto;max-height:none}'));
 console.log('Passed: scheduling, conflicts, compact rows, bulk dates/priority/quantity/product, rename/merge, preservation of individual assignments, atomic rejection of invalid updates.');
+
 
 
 

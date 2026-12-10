@@ -66,3 +66,9 @@ The machine timeline repeats each product’s Process development bracket beneat
 ## Full-year timeline navigation
 
 Activities and development marks can be scheduled anywhere from January 1 to December 31 of the planning year. Use From/To month selectors for any consecutive range, 1 month/3 months/Full year presets, and Earlier/Later to move the selected window. Drag the annual navigator’s selected window to pan, or its edges to change the visible range and fit it to the available width. The zoom slider and zoom buttons adjust day scale; Fit period restores a fitted overview. Use the horizontal scrollbar for detailed views or Ctrl+mouse wheel to zoom. Arrow keys move the focused navigator window or edge by a day; Shift+arrow moves a week. View preferences save separately from the plan and do not change activity dates. Existing plans and exports remain compatible.
+
+
+
+## December planning start
+
+The planning window starts on December 1 of the preceding year and continues through December 31 of the planning year. With planning end year 2027, it covers December 2026–December 2027. The default view begins with December 2026; both December entries have explicit year labels. All month selections, navigation, activity editors, imports, and development brackets support the cross-year window. Existing activities retain their dates. Changing the planning end year shifts both portions together, including December of the preceding year.
