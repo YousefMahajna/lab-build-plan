@@ -24,3 +24,8 @@
 
 
 .copygrouperror{color:#a24432;font-size:13px;padding:0 24px 16px;line-height:1.5}.copygrouperror:empty{display:none}.productheaderactions .btn{font-size:12px;padding:9px 11px}
+
+
+/* The toggle stays available when the page is scrolled or the sidebar is hidden. */
+.sidebar-toggle{position:fixed;left:16px;bottom:16px;z-index:40;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 13px;border:1px solid #cbd9cf;border-radius:7px;background:#fff;color:#245640;box-shadow:0 2px 10px #153b251a;font-size:14px;line-height:20px;min-height:42px}.sidebar-toggle:hover{background:#eef5ef}.sidebar{padding-bottom:76px}#workspaceSidebar[hidden]{display:none}body.sidebar-collapsed main{margin-left:0}body.sidebar-collapsed .page{max-width:none}body.sidebar-collapsed .sidebar-toggle{background:#174f40;border-color:#174f40;color:#fff}body.sidebar-collapsed .sidebar-toggle:hover{background:#23644f}@media(max-width:760px){.sidebar{padding-bottom:15px}.sidebar-toggle{left:12px;bottom:12px}footer{padding-bottom:65px}}
+body.sidebar-collapsed footer{padding-bottom:76px}
